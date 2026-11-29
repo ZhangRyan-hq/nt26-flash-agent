@@ -33,7 +33,8 @@ def main():
             relative = path.relative_to(ROOT).as_posix()
             entry = zipfile.ZipInfo(f"nt26-flash-agent-{version}/{relative}", (2026, 1, 1, 0, 0, 0))
             entry.create_system = 3
-            mode = 0o755 if relative in ("scripts/nt26-flash", "tool/nt26-flash") else 0o644
+            mode = 0o755 if (relative in ("scripts/nt26-flash", "tool/nt26-flash") or
+                                (relative.startswith("scripts/") and relative.endswith(".py"))) else 0o644
             entry.external_attr = (0o100000 | mode) << 16
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, path.read_bytes())

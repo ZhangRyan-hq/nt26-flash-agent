@@ -8,6 +8,8 @@
 
 **验证范围：已有 Ubuntu 实板烧录记录；Windows 尚未完成连接开发板的实际烧录验证。** Windows/Linux 自动测试结果见 [GitHub Actions](https://github.com/ZhangRyan-hq/nt26-flash-agent/actions) 和 [PACKAGE_VALIDATION.json](PACKAGE_VALIDATION.json)。离线测试通过不能替代 Windows USB 驱动、设备复位及实板通信验收。
 
+发布前已通过 [4 组自动验证](https://github.com/ZhangRyan-hq/nt26-flash-agent/actions/runs/46241515549)：Windows/Linux × Python 3.10/3.12。每组收集 115 项测试；Windows 通过 114 项、跳过 1 项 Linux 专用测试，Linux 通过 113 项、跳过 2 项 Windows 原生测试。Windows 原生设备 API、`.cmd` 启动器、中文空格路径和 ZIP 完整性均已检查，未进行实板烧录。
+
 ## Windows 安装
 
 1. 将完整源码包解压到本地目录，例如 `C:\Tools\nt26-flash-agent`，保留 `tool`、`scripts`、`references` 等子目录。

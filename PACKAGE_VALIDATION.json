@@ -22,8 +22,26 @@
       "3.10",
       "3.12"
     ],
-    "status": "pending",
-    "url": "https://github.com/ZhangRyan-hq/nt26-flash-agent/actions"
+    "status": "success",
+    "url": "https://github.com/ZhangRyan-hq/nt26-flash-agent/actions/runs/46241515549",
+    "tested_commit": "2498bcd9033fccd1d1211d79cb5be3beeb73dc22",
+    "jobs_passed": 4,
+    "windows_tests": {
+      "total": 115,
+      "passed": 114,
+      "skipped": 1,
+      "skipped_reason": "Linux-only sysfs symlink fixture"
+    },
+    "linux_tests": {
+      "total": 115,
+      "passed": 113,
+      "skipped": 2,
+      "skipped_reason": "Native Windows API and closed serial object checks"
+    },
+    "native_windows_pnp_enumeration": true,
+    "windows_cmd_launcher": true,
+    "relocated_unicode_paths": true,
+    "archive_integrity": true
   },
   "windows_hardware_verified": false,
   "linux_hardware_history": "tool/VALIDATION.json",
