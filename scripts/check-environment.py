@@ -51,6 +51,7 @@ def integrity():
 def main():
     python_ok = sys.version_info >= (3, 10)
     linux_ok = sys.platform.startswith("linux")
+    windows_ok = sys.platform == "win32"
     serial_check = {"ok": False, "required": "3.5", "version": None}
     try:
         serial = importlib.import_module("serial")
@@ -61,11 +62,13 @@ def main():
     files = integrity() if python_ok else {
         "ok": False, "files_checked": 0, "failures": [{"error": "Python 3.10+ required"}]}
     offline_ready = python_ok and files["ok"]
-    hardware_dependencies_ready = offline_ready and linux_ok and serial_check["ok"]
+    hardware_dependencies_ready = offline_ready and (linux_ok or windows_ok) and serial_check["ok"]
     result = {
         "package_root": str(ROOT),
         "python": {"version": platform.python_version(), "ok": python_ok},
         "linux": linux_ok,
+        "windows": windows_ok,
+        "supported_platform": linux_ok or windows_ok,
         "pyserial": serial_check,
         "integrity": files,
         "ready_offline": offline_ready,

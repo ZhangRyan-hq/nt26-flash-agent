@@ -1,9 +1,9 @@
 {
   "schema": "nt26-local-agent-tool/v1",
   "name": "nt26-flash-agent",
-  "package_version": "1.0.0",
-  "tool_version": "0.1.0",
-  "description": "Portable Linux CLI and Agent Skill for the verified Lierda NT26F6D0 board profile",
+  "package_version": "1.1.0",
+  "tool_version": "0.2.0",
+  "description": "Native Windows/Linux CLI and Agent Skill for the verified Lierda NT26F6D0 board profile",
   "skill": "SKILL.md",
   "usage": "README.md",
   "path_resolution": {
@@ -11,11 +11,15 @@
     "argument_paths": "relative to caller working directory; absolute paths recommended"
   },
   "runtime": {
-    "os": "Linux",
+    "os": [
+      "Linux",
+      "Windows 10/11 x64"
+    ],
     "python": ">=3.10",
     "pyserial": "==3.5",
     "requirements": "requirements.txt",
-    "offline_inspect_requires_pyserial": false
+    "offline_inspect_requires_pyserial": false,
+    "windows_driver_requirement": "Vendor USB serial drivers for runtime 3505:0003 and ROM 17d1:0001; drivers are not bundled"
   },
   "supported_target": {
     "board": "L-CT4IT00-YP00W-01_V04",
@@ -37,7 +41,8 @@
   "entrypoints": {
     "cli": "scripts/nt26-flash",
     "environment_check": "scripts/check-environment.py",
-    "offline_tests": "scripts/self-test.py"
+    "offline_tests": "scripts/self-test.py",
+    "windows_launcher": "scripts/nt26-flash.cmd"
   },
   "invocation": {
     "default_argv": [
@@ -47,7 +52,13 @@
       "{arguments...}"
     ],
     "use_shell": false,
-    "alternate_interpreter": "Use the same Python/venv for dependency install, environment check and CLI"
+    "alternate_interpreter": "Use the same Python 3.10+ interpreter/venv for dependency install, environment check and CLI; default_argv is the Linux example, windows_argv assumes a venv created in the package root",
+    "windows_argv": [
+      "{root}/.venv/Scripts/python.exe",
+      "{root}/scripts/nt26-flash",
+      "{command}",
+      "{arguments...}"
+    ]
   },
   "io": {
     "success_stdout": "one JSON value for functional CLI commands",
@@ -71,7 +82,7 @@
       "resets_device": false,
       "stdout_type": "array",
       "empty_array_is_success": true,
-      "selection_note": "Runtime includes multiple interfaces; only interface_number=3 is AT"
+      "selection_note": "Runtime includes multiple interfaces; only interface_number=3 is AT. Require verified physical_location. Windows COM port numbers may change when entering ROM; identity comes from the USB device tree, not the port name."
     },
     "inspect": {
       "positional": [
@@ -227,7 +238,7 @@
   "environment_check": {
     "opens_serial": false,
     "writes_flash": false,
-    "exit_0": "integrity and tested hardware dependencies available; USB access is NOT tested",
+    "exit_0": "Integrity and supported platform/Python/pyserial dependencies available; USB drivers and actual hardware access are NOT tested",
     "exit_1": "missing/unsupported dependency or damaged distribution",
     "stdout_type": "object",
     "fields": [
@@ -265,5 +276,11 @@
     "vendor_notice": "tool/assets/SOURCE.txt",
     "upstream_licenses": "tool/THIRD_PARTY_NOTICES.txt",
     "integrity_manifest": "SHA256SUMS"
+  },
+  "validation": {
+    "hardware_verified_platform": "Linux (historical Ubuntu validation, 2026-11-21)",
+    "windows_hardware_verified": false,
+    "package_results": "PACKAGE_VALIDATION.json",
+    "automated_tests": "https://github.com/ZhangRyan-hq/nt26-flash-agent/actions"
   }
 }

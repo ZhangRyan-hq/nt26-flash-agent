@@ -1,4 +1,4 @@
-"""NT26 USB enumeration and explicitly requested AT actions on Linux.
+"""NT26 USB enumeration and explicitly requested AT actions on Linux/Windows.
 
 Enumeration never opens a port. Pyserial is imported only by the functions
 that need it. Only the runtime AT interface (03) may receive AT commands.
@@ -12,11 +12,13 @@ import importlib
 import os
 from pathlib import Path
 import re
+import sys
 import time
 
 
 RUNTIME_USB_ID = (0x3505, 0x0003)
 ROM_USB_ID = (0x17D1, 0x0001)
+_WINDOWS = sys.platform == "win32"
 
 
 class DeviceError(RuntimeError):
@@ -73,11 +75,28 @@ def _sysfs_identity(realpath: str, sysfs_root: Path = Path("/sys/class/tty")) ->
     return {}
 
 
+def canonical_port(port: str) -> str:
+    if _WINDOWS:
+        from .windows_devices import canonical_port as windows_port
+        return windows_port(port)
+    return os.path.realpath(port)
+
+
+def _identity(realpath: str) -> dict:
+    if _WINDOWS:
+        from .windows_devices import enumerate_identities
+        return enumerate_identities().get(realpath, {})
+    return _sysfs_identity(realpath)
+
+
 def enumerate_devices() -> tuple[DevicePort, ...]:
     """List serial devices without opening them; unrelated devices are 'other'."""
     list_ports = importlib.import_module("serial.tools.list_ports")
     devices = []
     seen = set()
+    if _WINDOWS:
+        from .windows_devices import enumerate_identities
+        identities = enumerate_identities()
     try:
         ports = list_ports.comports()
     except (OSError, TypeError, ValueError):
@@ -85,11 +104,14 @@ def enumerate_devices() -> tuple[DevicePort, ...]:
         # Treat this enumeration pass as empty; the caller's bounded wait retries.
         return ()
     for info in ports:
-        realpath = os.path.realpath(info.device)
+        try:
+            realpath = canonical_port(info.device)
+        except ValueError:
+            continue
         if realpath in seen:
             continue
         seen.add(realpath)
-        identity = _sysfs_identity(realpath)
+        identity = identities.get(realpath, {}) if _WINDOWS else _sysfs_identity(realpath)
         vid = identity.get("vid", info.vid)
         pid = identity.get("pid", info.pid)
         devices.append(DevicePort(
@@ -109,7 +131,7 @@ def select_device(devices, role: str = "runtime", port: str | None = None,
     """
     if role not in ("runtime", "rom"):
         raise DeviceError("Only runtime or rom devices may be selected")
-    wanted_port = os.path.realpath(port) if port is not None else None
+    wanted_port = canonical_port(port) if port is not None else None
     candidates = []
     for device in devices:
         if device.role != role or _role(device.vid, device.pid) != role:
@@ -125,7 +147,7 @@ def select_device(devices, role: str = "runtime", port: str | None = None,
         if device.realpath not in {candidate.realpath for candidate in candidates}:
             candidates.append(device)
     if not candidates:
-        raise DeviceError("No matching supported USB serial interface with verified sysfs identity")
+        raise DeviceError("No matching supported USB serial interface with verified USB identity")
     if len(candidates) != 1:
         raise DeviceError("Multiple matching devices; specify the port or physical_location")
     return candidates[0]
@@ -134,9 +156,9 @@ def select_device(devices, role: str = "runtime", port: str | None = None,
 def _check_runtime_identity(device: DevicePort) -> None:
     if (device.vid, device.pid) != RUNTIME_USB_ID or device.role != "runtime" or device.interface_number != 3:
         raise DeviceError("AT actions require NT26 runtime USB interface 03")
-    if not device.physical_location or os.path.realpath(device.port) != device.realpath:
+    if not device.physical_location or canonical_port(device.port) != device.realpath:
         raise DeviceError("Port mapping is missing or has changed; enumerate again")
-    identity = _sysfs_identity(device.realpath)
+    identity = _identity(device.realpath)
     expected = {"vid": device.vid, "pid": device.pid,
                 "interface_number": 3, "physical_location": device.physical_location}
     if identity != expected:
@@ -150,7 +172,8 @@ def _at_connection(device: DevicePort):
     connection = None
     try:
         # Construct closed, set modem lines before open, and request pyserial's
-        # exclusive flock. Never reset a device through DTR/RTS intentionally.
+        # exclusive flock on Linux; Windows CreateFile is exclusive natively.
+        # pyserial 3.5 also accepts exclusive=True on Windows.
         connection = serial.Serial(port=None, baudrate=115200, timeout=0.2,
                                    write_timeout=2, exclusive=True,
                                    rtscts=False, dsrdtr=False)

@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import io
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -76,7 +77,8 @@ class WorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(cli,'read_flash',return_value=bytes(FLASH_SIZE)):
             result=cli.backup_flash(Mock(),Path(tmp))
             self.assertEqual(len(result),FLASH_SIZE)
-            self.assertEqual((Path(tmp)/'flash-before.bin').stat().st_mode & 0o777,0o600)
+            if os.name == 'posix':
+                self.assertEqual((Path(tmp)/'flash-before.bin').stat().st_mode & 0o777,0o600)
             self.assertTrue((Path(tmp)/'backup.json').exists())
 
     def test_generated_boot_headers_and_padding_are_separately_verified(self):

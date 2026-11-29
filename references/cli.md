@@ -1,6 +1,6 @@
 # CLI 调用契约
 
-入口为 `<包根目录>/scripts/nt26-flash`，也可用指定虚拟环境的 Python 解释器运行此脚本。相对固件、报告、备份路径按调用进程工作目录解释；原厂 agent 自动相对工具目录定位。Agents 建议全部传绝对路径。
+入口为 `<包根目录>/scripts/nt26-flash`，使用 Python 3.10+ 运行。Windows 推荐 `<包根目录>\.venv\Scripts\python.exe`，Linux 可用 `<包根目录>/.venv/bin/python`；安装依赖和调用命令须使用同一解释器。Windows 另提供 `scripts\nt26-flash.cmd` 便捷入口。相对固件、报告、备份路径按调用进程工作目录解释；原厂 agent 自动相对工具目录定位。Agents 建议全部传绝对路径。
 
 ## 参数和副作用
 
@@ -14,9 +14,21 @@
 
 `flash` 没有 `--report`，`probe` 没有 `--port`。`--agent` 只接受与随包 agent 完全相同的 50,788 字节文件及 SHA256，通常省略。
 
-`--enter-rom` 显式允许通过 AT 触发下载模式。正常 USB ID 为 `3505:0003`，AT 为接口 `03`；下载 ID 为 `17d1:0001`。AT 到 ROM 用 USB 物理位置关联。`devices` 中 runtime 接口不全是 AT 口。
+`--enter-rom` 显式允许通过 AT 触发下载模式。正常 USB ID 为 `3505:0003`，AT 为接口 `03`；下载 ID 为 `17d1:0001`。AT 到 ROM 用 USB 物理位置关联：Linux 使用 sysfs，Windows 使用系统 USB 设备树中的位置路径。Windows 端口接受 `COM3`、`COM10` 等形式，切换模式后 COM 编号可以改变；请保持同一 USB 插口。`devices` 中 runtime 接口不全是 AT 口。
 
-## 示例
+## Windows 示例
+
+完整 PowerShell 安装、检查和烧录步骤见 [README.md](../README.md#windows-使用步骤)。在包根目录可执行：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/nt26-flash devices
+.\.venv\Scripts\python.exe scripts/nt26-flash inspect 'C:\Firmware\firmware.binpkg' --mode full
+.\.venv\Scripts\python.exe scripts/nt26-flash probe --at-port COM7
+```
+
+`COM7` 必须是刚枚举确认的接口 03。已在 ROM 时只传 `--port <当前下载 COM 口>`；正常模式传 `--at-port <AT COM 口> --enter-rom`。命令参数、JSON 输出及成功判据与 Linux 相同，不能将 `/dev/...` 路径照抄到 Windows。
+
+## Linux 示例
 
 离线检查和普通 AT 查询：
 
@@ -96,7 +108,7 @@ print(plan["package_sha256"], plan["regions"])
 
 ## 备份内容
 
-新目录权限 0700；完整 4 MiB `flash-before.bin` 权限 0600。
+Linux 新目录权限 0700；完整 4 MiB `flash-before.bin` 权限 0600。Windows 按二进制保存相同备份格式，目录与文件访问权限继承父目录 ACL；0700/0600 不等价于 Windows 访问控制。请在当前用户受限目录中保存备份。
 
 | 文件 | 含义 |
 |---|---|

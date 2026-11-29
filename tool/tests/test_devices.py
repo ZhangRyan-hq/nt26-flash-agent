@@ -1,6 +1,8 @@
 """No real USB or serial access: sysfs fixtures and mocked pyserial only."""
 
 from pathlib import Path
+import posixpath
+import sys
 from types import SimpleNamespace
 import tempfile
 import unittest
@@ -20,6 +22,13 @@ def identity(device):
 
 
 class DeviceTests(unittest.TestCase):
+    def setUp(self):
+        # These are Linux identity fixtures, also exercised on Windows CI.
+        self.addCleanup(patch.stopall)
+        patch.object(devices, "_WINDOWS", False).start()
+        patch.object(devices, "canonical_port", side_effect=posixpath.normpath).start()
+
+    @unittest.skipIf(sys.platform == "win32", "Linux sysfs symlink fixture")
     def test_sysfs_parent_and_interface(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

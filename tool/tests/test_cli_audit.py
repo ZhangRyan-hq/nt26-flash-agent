@@ -6,12 +6,14 @@ import contextlib
 import hashlib
 import io
 from pathlib import Path
+import posixpath
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
 from nt26flash import __main__ as cli
+from nt26flash import devices as device_module
 from nt26flash.devices import DeviceError, DevicePort
 from nt26flash.package import Package, PackageEntry, PRODUCT, LAYOUT, FLASH_BASE, FLASH_SIZE, make_plan
 from nt26flash.protocol import ProtocolError
@@ -32,6 +34,9 @@ def package():
 
 class DeviceSelectionAudit(unittest.TestCase):
     def setUp(self):
+        normalizer = patch.object(device_module, 'canonical_port', side_effect=posixpath.normpath)
+        normalizer.start()
+        self.addCleanup(normalizer.stop)
         self.a = port('/dev/ttyUSB_A', 'runtime', '/usb/1-1')
         self.arom = port('/dev/ttyUSB_AROM', 'rom', '/usb/1-1')
         self.brom = port('/dev/ttyUSB_BROM', 'rom', '/usb/1-2')

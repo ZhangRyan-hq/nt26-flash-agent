@@ -1,23 +1,44 @@
 {
-  "package_version": "1.0.0",
-  "validation_date": "2026-11-22",
+  "package_version": "1.1.0",
+  "tool_version": "0.2.0",
+  "validation_date": "2026-11-29",
   "timezone": "Asia/Shanghai",
   "hardware_accessed": false,
   "hardware_flashed": false,
-  "checks": {
-    "core_source_byte_identical": true,
-    "manifest_matches_cli_arguments": true,
-    "relocated_entrypoints_with_spaces": true,
-    "real_firmware_full_and_app_inspect": {
-      "passed": true,
-      "sha256": "c2cb005e578fd05ae3f4ea1488ec5dd6de7e204cdafd6be1a4f0fd67f4ee6d45"
-    },
-    "offline_tests_passed": 82,
-    "missing_pyserial_reported_offline_inspect_available": true,
-    "wrong_hash_rejected_before_connection": true,
-    "missing_required_arguments_exit_2": true,
-    "corrupted_vendor_agent_detected": true,
-    "missing_asset_detected": true
+  "local_offline_tests": {
+    "platform": "Linux",
+    "total": 115,
+    "passed": 113,
+    "skipped": 2,
+    "skipped_reason": "Native Windows PnP and closed pyserial smoke tests run only on Windows"
   },
-  "success": true
+  "cross_platform_ci": {
+    "workflow": ".github/workflows/test.yml",
+    "platforms": [
+      "ubuntu-latest",
+      "windows-latest"
+    ],
+    "python": [
+      "3.10",
+      "3.12"
+    ],
+    "status": "pending",
+    "url": "https://github.com/ZhangRyan-hq/nt26-flash-agent/actions"
+  },
+  "windows_hardware_verified": false,
+  "linux_hardware_history": "tool/VALIDATION.json",
+  "checks": {
+    "verified_usb_identity_backend": true,
+    "com_reassignment_rejected": true,
+    "same_physical_usb_runtime_to_rom": true,
+    "full_binary_backup_roundtrip": true,
+    "relocated_unicode_paths": true,
+    "synthetic_full_and_app_inspect": true,
+    "wrong_hash_rejected_before_connection": true,
+    "corrupted_agent_detected": true
+  },
+  "limitations": [
+    "Windows hardware flashing and vendor USB driver behavior have not been tested.",
+    "Offline tests and native Windows API smoke do not validate real USB firmware transfers."
+  ]
 }

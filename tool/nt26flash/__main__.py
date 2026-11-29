@@ -1,4 +1,4 @@
-"""Explicit Linux-only NT26 operations; inspect/devices do not open ports."""
+"""Explicit Linux/Windows NT26 operations; inspect/devices do not open ports."""
 from __future__ import annotations
 import argparse
 from contextlib import contextmanager
@@ -64,7 +64,7 @@ def wait_rom(args):
 def connected(args):
     agent = load_agent_file(args.agent)
     dev = wait_rom(args)
-    # Recheck identity immediately before opening; never trust a stale tty number.
+    # Recheck identity immediately before opening; never trust a stale port name.
     dev = select_device(enumerate_devices(), 'rom', port=dev.realpath,
                         physical_location=dev.physical_location)
     with SerialTransport.open(dev.realpath, baudrate=130000, timeout=3) as transport:
@@ -100,7 +100,8 @@ def read_flash(session, address, size, label):
 def backup_flash(session, directory):
     data = read_flash(session, FLASH_BASE, FLASH_SIZE, '读取完整 4 MiB 备份')
     target = directory / 'flash-before.bin'
-    fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY |
+                 getattr(os, 'O_BINARY', 0), 0o600)
     with os.fdopen(fd, 'wb') as f:
         f.write(data)
         f.flush()
@@ -173,7 +174,7 @@ def verify_flash(session, package, plan, directory, before):
 
 
 def parser():
-    p = argparse.ArgumentParser(description='NT26F6D0 / F6D_A Linux 烧录器')
+    p = argparse.ArgumentParser(description='NT26F6D0 / F6D_A Linux / Windows 烧录器')
     p.add_argument('--version', action='version', version=__version__)
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('devices', help='只读枚举 USB 串口')
